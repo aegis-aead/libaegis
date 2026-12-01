@@ -20,6 +20,7 @@
 #        pragma clang attribute push(__attribute__((target("neon,crypto,aes,fuse-aes"))), \
                                      apply_to = function)
 #    elif defined(__GNUC__)
+#        pragma GCC push_options
 #        pragma GCC target("+simd+crypto")
 #    endif
 
@@ -191,6 +192,8 @@ struct aegis256_implementation aegis256_neon_aes_implementation = {
 
 #    ifdef __clang__
 #        pragma clang attribute pop
+#    elif defined(__GNUC__)
+#        pragma GCC pop_options
 #    endif
 
 #endif

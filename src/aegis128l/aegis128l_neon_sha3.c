@@ -23,6 +23,7 @@
 #        pragma clang attribute push(__attribute__((target("neon,crypto,aes,sha3,fuse-aes"))), \
                                      apply_to = function)
 #    elif defined(__GNUC__)
+#        pragma GCC push_options
 #        if __GNUC__ < 14
 #            pragma GCC target("arch=armv8.2-a+simd+crypto+sha3")
 #        else
@@ -186,6 +187,8 @@ struct aegis128l_implementation aegis128l_neon_sha3_implementation = {
 
 #    ifdef __clang__
 #        pragma clang attribute pop
+#    elif defined(__GNUC__)
+#        pragma GCC pop_options
 #    endif
 
 #endif
