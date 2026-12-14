@@ -128,21 +128,47 @@ pub fn build(b: *std.Build) void {
         .source_dir = b.path("src/include"),
     });
 
-    const aegis_h = b.addTranslateC(.{
-        .root_source_file = b.path("src/include/aegis.h"),
-        .target = target,
-        .optimize = .Debug,
-    });
-    aegis_h.addIncludePath(b.path("src/include"));
-    const aegis_mod = aegis_h.createModule();
+    const test_step = b.step("test", "Run library tests");
 
-    const keccak_h = b.addTranslateC(.{
-        .root_source_file = b.path("src/common/keccak.h"),
-        .target = target,
-        .optimize = .Debug,
-    });
-    keccak_h.addIncludePath(b.path("src/common"));
-    const keccak_mod = keccak_h.createModule();
+    const aegis_mod, const keccak_mod = if (@hasDecl(std.Build, "addTranslateC")) mods: {
+        const aegis_h = b.addTranslateC(.{
+            .root_source_file = b.path("src/include/aegis.h"),
+            .target = target,
+            .optimize = .Debug,
+        });
+        aegis_h.addIncludePath(b.path("src/include"));
+
+        const keccak_h = b.addTranslateC(.{
+            .root_source_file = b.path("src/common/keccak.h"),
+            .target = target,
+            .optimize = .Debug,
+        });
+        keccak_h.addIncludePath(b.path("src/common"));
+        break :mods .{ aegis_h.createModule(), keccak_h.createModule() };
+    } else mods: {
+        const dep = (if (with_benchmark)
+            b.dependency("translate_c", .{})
+        else
+            b.dependencyStep(test_step, "translate_c", .{})) orelse return;
+        const translate_c = b.lazyImport(@This(), "translate_c") orelse return;
+
+        const aegis_h: translate_c.Translator = .init(b, dep, .{
+            .c_source_file = b.path("src/include/aegis.h"),
+            .target = target,
+            .optimize = .Debug,
+            .default_init = true,
+        });
+        aegis_h.addIncludePath(b.path("src/include"));
+
+        const keccak_h: translate_c.Translator = .init(b, dep, .{
+            .c_source_file = b.path("src/common/keccak.h"),
+            .target = target,
+            .optimize = .Debug,
+            .default_init = true,
+        });
+        keccak_h.addIncludePath(b.path("src/common"));
+        break :mods .{ aegis_h.mod, keccak_h.mod };
+    };
 
     const main_tests = b.addTest(.{
         .root_module = b.createModule(.{
@@ -183,7 +209,6 @@ pub fn build(b: *std.Build) void {
     kdf_tests.root_module.linkLibrary(lib);
     const run_kdf_tests = b.addRunArtifact(kdf_tests);
 
-    const test_step = b.step("test", "Run library tests");
     test_step.dependOn(&run_main_tests.step);
     test_step.dependOn(&run_raf_tests.step);
     test_step.dependOn(&run_kdf_tests.step);

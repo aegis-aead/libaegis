@@ -41,3 +41,4 @@ tmp/
 *.x86_64
 .zig-cache
 zig-out
+zig-pkg
