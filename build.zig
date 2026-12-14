@@ -150,7 +150,7 @@ pub fn build(b: *std.Build) void {
             b.dependency("translate_c", .{})
         else
             b.dependencyStep(test_step, "translate_c", .{})) orelse return;
-        const translate_c = b.lazyImport(@This(), "translate_c") orelse return;
+        const translate_c = lazyImportTranslateC() orelse return;
 
         const aegis_h: translate_c.Translator = .init(b, dep, .{
             .c_source_file = b.path("src/include/aegis.h"),
@@ -228,4 +228,24 @@ pub fn build(b: *std.Build) void {
         benchmark.root_module.linkLibrary(lib);
         b.installArtifact(benchmark);
     }
+}
+
+// Same as b.lazyImport(@This(), "translate_c"), except that it also works when
+// this package is used as a dependency.
+// Zig 0.18's lazyImport() returns the wrong build.zig in that case:
+// https://codeberg.org/ziglang/zig/issues/37985
+fn lazyImportTranslateC() ?type {
+    const runner = @import("root");
+    const deps = runner.dependencies;
+    const own_deps = if (runner.root == @This()) deps.root_deps else for (@typeInfo(deps.packages).@"struct".decl_names) |name| {
+        const pkg = @field(deps.packages, name);
+        if (@hasDecl(pkg, "build_zig") and pkg.build_zig == @This()) break pkg.deps;
+    } else unreachable;
+    for (own_deps) |dep| {
+        if (std.mem.eql(u8, dep[0], "translate_c")) {
+            const pkg = @field(deps.packages, dep[1]);
+            return if (@hasDecl(pkg, "build_zig")) pkg.build_zig else null;
+        }
+    }
+    unreachable;
 }
