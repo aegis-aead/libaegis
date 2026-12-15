@@ -638,6 +638,8 @@ state_encrypt_final(aegis256x2_state *st_, uint8_t *mac, size_t maclen)
     aegis256x2_mac(mac, maclen, st->adlen, st->mlen, blocks);
 
     memcpy(st->blocks, blocks, sizeof blocks);
+    memset(st->buf, 0, sizeof st->buf);
+    st->pos = 0;
 
     return 0;
 }
@@ -756,6 +758,8 @@ state_decrypt_final(aegis256x2_state *st_, const uint8_t *mac, size_t maclen)
     }
 
     memcpy(st->blocks, blocks, sizeof blocks);
+    memset(st->buf, 0, sizeof st->buf);
+    st->pos = 0;
 
     return ret;
 }
