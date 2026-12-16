@@ -258,7 +258,7 @@ static void
 zeroize_scratch_buffers(aegis_raf_ctx_internal *ctx)
 {
     if (ctx->scratch_buf != NULL && ctx->scratch_len > 0) {
-        memset(ctx->scratch_buf, 0, ctx->scratch_len);
+        aegis_memzero(ctx->scratch_buf, ctx->scratch_len);
     }
     ctx->scratch_buf     = NULL;
     ctx->scratch_len     = 0;
@@ -444,13 +444,13 @@ FN(create)(CTX_TYPE *ctx, const aegis_raf_io *io, const aegis_raf_rng *rng,
     internal->npubbytes  = NPUBBYTES;
 
     if (setup_scratch_buffers(internal, cfg->scratch) != 0) {
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
 
     if (rng->random(rng->user, internal->file_id, AEGIS_RAF_FILE_ID_BYTES) != 0) {
         zeroize_scratch_buffers(internal);
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
 
@@ -458,19 +458,19 @@ FN(create)(CTX_TYPE *ctx, const aegis_raf_io *io, const aegis_raf_rng *rng,
 
     if (resize_backing(internal, AEGIS_RAF_HEADER_SIZE) != 0) {
         zeroize_scratch_buffers(internal);
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
 
     if (write_header(internal) != 0) {
         zeroize_scratch_buffers(internal);
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
 
     if (setup_merkle_config(internal, cfg->merkle, 0, internal->chunk_size) != 0) {
         zeroize_scratch_buffers(internal);
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
 
@@ -515,17 +515,17 @@ FN(open)(CTX_TYPE *ctx, const aegis_raf_io *io, const aegis_raf_rng *rng,
     internal->npubbytes = NPUBBYTES;
 
     if (io->get_size(io->user, &backing_size) != 0) {
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
     if (backing_size < AEGIS_RAF_HEADER_SIZE) {
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         errno = EINVAL;
         return -1;
     }
 
     if (io->read_at(io->user, hdr, AEGIS_RAF_HEADER_SIZE, 0) != 0) {
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
 
@@ -533,32 +533,32 @@ FN(open)(CTX_TYPE *ctx, const aegis_raf_io *io, const aegis_raf_rng *rng,
     derive_keys(internal->enc_key, internal->hdr_key, master_key, internal->file_id);
 
     if (verify_header(internal, hdr) != 0) {
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
     rec_size   = (uint64_t) record_size(internal->chunk_size);
     max_chunks = get_chunk_count(internal->chunk_size, internal->file_size);
     if (max_chunks != 0 && max_chunks > (UINT64_MAX - AEGIS_RAF_HEADER_SIZE) / rec_size) {
         errno = EOVERFLOW;
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
     backing_needed = AEGIS_RAF_HEADER_SIZE + max_chunks * rec_size;
     if (backing_size < backing_needed) {
         errno = EINVAL;
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
 
     if (setup_scratch_buffers(internal, cfg->scratch) != 0) {
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
 
     if (setup_merkle_config(internal, cfg->merkle, internal->file_size, internal->chunk_size) !=
         0) {
         zeroize_scratch_buffers(internal);
-        memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+        aegis_memzero(internal, sizeof *internal);
         return -1;
     }
 
@@ -931,7 +931,7 @@ FN(close)(CTX_TYPE *ctx)
         (void) internal->io.sync(internal->io.user);
     }
     zeroize_scratch_buffers(internal);
-    memset(internal, 0, sizeof(aegis_raf_ctx_internal));
+    aegis_memzero(internal, sizeof *internal);
 }
 
 int

@@ -153,6 +153,22 @@ enum aegis_bulk_operation {
 #    define CRYPTO_ALIGN_LOOP(x)
 #endif
 
+static inline void
+aegis_memzero(void *buf, size_t len)
+{
+#if defined(__GNUC__) || defined(__clang__)
+    memset(buf, 0, len);
+    __asm__ __volatile__("" : : "r"(buf) : "memory");
+#else
+    volatile unsigned char * volatile p = (volatile unsigned char * volatile) buf;
+    size_t                  i;
+
+    for (i = 0; i < len; i++) {
+        p[i] = 0;
+    }
+#endif
+}
+
 #define LOAD32_LE(SRC) load32_le(SRC)
 static inline uint32_t
 load32_le(const uint8_t src[4])
