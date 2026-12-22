@@ -69,6 +69,8 @@ pub fn build(b: *std.Build) void {
         "src/aegis128x4/aegis128x4_soft.c",
         "src/aegis128x4/aegis128x4.c",
 
+        "src/aegis128xa/aegis128xa.c",
+
         "src/aegis256/aegis256_aesni.c",
         "src/aegis256/aegis256_altivec.c",
         "src/aegis256/aegis256_neon_aes.c",
@@ -90,6 +92,8 @@ pub fn build(b: *std.Build) void {
         "src/aegis256x4/aegis256x4_neon_aes.c",
         "src/aegis256x4/aegis256x4_soft.c",
         "src/aegis256x4/aegis256x4.c",
+
+        "src/aegis256xa/aegis256xa.c",
 
         "src/common/common.c",
         "src/common/cpu.c",

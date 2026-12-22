@@ -41,9 +41,11 @@
 #include "aegis128l.h"
 #include "aegis128x2.h"
 #include "aegis128x4.h"
+#include "aegis128xa.h"
 #include "aegis256.h"
 #include "aegis256x2.h"
 #include "aegis256x4.h"
+#include "aegis256xa.h"
 
 #include "aegis_raf.h"
 

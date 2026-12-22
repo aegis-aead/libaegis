@@ -2165,3 +2165,50 @@ test "aegis-256x4 - streaming decryption with written validation" {
         try testing.expectEqualSlices(u8, &msg, &msg2);
     }
 }
+
+test "aegis-128xa and aegis-256xa - variant selection" {
+    const std_aegis = std.crypto.aead.aegis;
+    const sizes = [_]usize{ 0, 2047, 2048, 8191, 8192 };
+
+    try testing.expectEqual(0, aegis.aegis_init());
+
+    var msg: [8192]u8 = undefined;
+    var ad: [8192]u8 = undefined;
+    random.bytes(&msg);
+    random.bytes(&ad);
+
+    inline for (.{
+        .{ "aegis128xa", .{ std_aegis.Aegis128L, std_aegis.Aegis128X2, std_aegis.Aegis128X4 } },
+        .{ "aegis128xa", .{ std_aegis.Aegis128L_256, std_aegis.Aegis128X2_256, std_aegis.Aegis128X4_256 } },
+        .{ "aegis256xa", .{ std_aegis.Aegis256, std_aegis.Aegis256X2, std_aegis.Aegis256X4 } },
+        .{ "aegis256xa", .{ std_aegis.Aegis256_256, std_aegis.Aegis256X2_256, std_aegis.Aegis256X4_256 } },
+    }) |case| {
+        const name, const variants = case;
+        const encrypt = @field(aegis, name ++ "_encrypt");
+        const decrypt = @field(aegis, name ++ "_decrypt");
+        const tag_len = variants[0].tag_length;
+        var key: [@field(aegis, name ++ "_KEYBYTES")]u8 = undefined;
+        var nonce: [@field(aegis, name ++ "_NPUBBYTES")]u8 = undefined;
+        random.bytes(&key);
+        random.bytes(&nonce);
+
+        for (sizes) |msg_len| {
+            for (sizes) |ad_len| {
+                var expected: [msg.len + tag_len]u8 = undefined;
+                var c: [expected.len]u8 = undefined;
+                const c_len = msg_len + tag_len;
+                const len = @max(msg_len, ad_len);
+                const variant: usize = if (len < 2048) 0 else if (len < 8192) 1 else 2;
+                inline for (variants, 0..) |V, i| {
+                    if (i == variant) V.encrypt(expected[0..msg_len], expected[msg_len..][0..tag_len], msg[0..msg_len], ad[0..ad_len], nonce, key);
+                }
+
+                try testing.expectEqual(0, encrypt(&c, tag_len, &msg, msg_len, &ad, ad_len, &nonce, &key));
+                try testing.expectEqualSlices(u8, expected[0..c_len], c[0..c_len]);
+                try testing.expectEqual(0, decrypt(&c, &c, c_len, tag_len, &ad, ad_len, &nonce, &key));
+                try testing.expectEqualSlices(u8, msg[0..msg_len], c[0..msg_len]);
+            }
+        }
+        try testing.expectEqual(-1, decrypt(null, &msg, tag_len - 1, tag_len, null, 0, &nonce, &key));
+    }
+}

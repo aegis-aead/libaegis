@@ -10,6 +10,7 @@ Portable C implementations of the [AEGIS](https://www.rfc-editor.org/rfc/rfc1003
 - AEGIS-256 with 16- and 32-byte tags (software, AES-NI, ARM Crypto, Altivec)
 - AEGIS-256X2 with 16- and 32-byte tags (software, VAES + AVX2, AES-NI, ARM Crypto, Altivec)
 - AEGIS-256X4 with 16- and 32-byte tags (software, AVX512, VAES + AVX2, AES-NI, ARM Crypto, Altivec)
+- AEGIS-128XA and AEGIS-256XA, that pick one of the variants above according to the input size (one-shot functions only)
 - All variants of AEGIS-MAC, supporting incremental updates.
 - Encryption and decryption with attached and detached tags
 - Incremental encryption and decryption.
@@ -120,6 +121,22 @@ int main(void) {
 The one-shot `aegis256_encrypt()` / `aegis256_decrypt()` functions work the same way but append the tag to the ciphertext, so the output buffer must be `message_len + maclen` bytes.
 
 All six variants follow the same API pattern -- just swap the prefix (`aegis128l_`, `aegis256_`, `aegis128x2_`, etc.) and adjust the key/nonce sizes.
+
+### Adaptive variants
+
+If messages can be short or long, `aegis128xa_` and `aegis256xa_` pick the variant for you. They have the same one-shot functions as the other variants.
+
+| Longest of the message and the additional data | AEGIS-128XA | AEGIS-256XA |
+| ---------------------------------------------- | ----------- | ----------- |
+| Less than 2048 bytes                           | AEGIS-128L  | AEGIS-256   |
+| 2048 to 8191 bytes                             | AEGIS-128X2 | AEGIS-256X2 |
+| 8192 bytes or more                             | AEGIS-128X4 | AEGIS-256X4 |
+
+The tag is not included in the size. The choice doesn't depend on the CPU, so a message encrypted on one machine can be decrypted on any other.
+
+This is not part of the AEGIS specification, so both sides have to use the same rule. Use a dedicated key, and always the same tag size with that key.
+
+There is no incremental API, because the sizes must be known before starting.
 
 ### Computing a MAC
 

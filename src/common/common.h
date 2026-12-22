@@ -17,6 +17,9 @@ static int errno;
 
 #include "aegis.h"
 
+#define AEGIS_XA_X2_MIN 2048
+#define AEGIS_XA_X4_MIN 8192
+
 enum aegis_bulk_operation {
     AEGIS_BULK_ENCRYPT,
     AEGIS_BULK_DECRYPT,
