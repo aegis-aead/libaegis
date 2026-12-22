@@ -526,7 +526,7 @@ test "aegis-128x4 - encrypt_detached oneshot" {
     }
 }
 
-test "aegis-128x4 - one-shot encryption and decryption around the lane cutoff" {
+test "aegis-128x4 and aegis-256x4 - one-shot encryption and decryption around the lane cutoff" {
     try testing.expectEqual(0, aegis.aegis_init());
     var msg: [2048 + 128]u8 = undefined;
     var ad: [1153]u8 = undefined;
@@ -534,7 +534,15 @@ test "aegis-128x4 - one-shot encryption and decryption around the lane cutoff" {
     var buf: [expected.len + 1]u8 align(64) = undefined;
     random.bytes(&msg);
     random.bytes(&ad);
-    inline for (.{ std.crypto.aead.aegis.Aegis128X4, std.crypto.aead.aegis.Aegis128X4_256 }) |A| {
+    inline for (.{
+        .{ "aegis128x4", std.crypto.aead.aegis.Aegis128X4 },
+        .{ "aegis128x4", std.crypto.aead.aegis.Aegis128X4_256 },
+        .{ "aegis256x4", std.crypto.aead.aegis.Aegis256X4 },
+        .{ "aegis256x4", std.crypto.aead.aegis.Aegis256X4_256 },
+    }) |variant| {
+        const name, const A = variant;
+        const encrypt = @field(aegis, name ++ "_encrypt");
+        const decrypt = @field(aegis, name ++ "_decrypt");
         const t = A.tag_length;
         var key: [A.key_length]u8 = undefined;
         var nonce: [A.nonce_length]u8 = undefined;
@@ -546,18 +554,18 @@ test "aegis-128x4 - one-shot encryption and decryption around the lane cutoff" {
                 A.encrypt(expected[0..m], expected[m..][0..t], msg[0..m], ad[0..a], nonce, key);
                 const c = buf[1..][0 .. m + t];
                 @memcpy(c[0..m], msg[0..m]);
-                try testing.expectEqual(0, aegis.aegis128x4_encrypt(c.ptr, t, c.ptr, m, &ad, a, &nonce, &key));
+                try testing.expectEqual(0, encrypt(c.ptr, t, c.ptr, m, &ad, a, &nonce, &key));
                 try testing.expectEqualSlices(u8, expected[0 .. m + t], c);
 
-                try testing.expectEqual(0, aegis.aegis128x4_decrypt(null, c.ptr, c.len, t, &ad, a, &nonce, &key));
-                try testing.expectEqual(0, aegis.aegis128x4_decrypt(c.ptr, c.ptr, c.len, t, &ad, a, &nonce, &key));
+                try testing.expectEqual(0, decrypt(null, c.ptr, c.len, t, &ad, a, &nonce, &key));
+                try testing.expectEqual(0, decrypt(c.ptr, c.ptr, c.len, t, &ad, a, &nonce, &key));
                 try testing.expectEqualSlices(u8, msg[0..m], c[0..m]);
 
                 @memcpy(c, expected[0..c.len]);
                 c[c.len - 1] ^= 1;
                 const bad_tag = c[m..][0..t].*;
-                try testing.expectEqual(-1, aegis.aegis128x4_decrypt(null, c.ptr, c.len, t, &ad, a, &nonce, &key));
-                try testing.expectEqual(-1, aegis.aegis128x4_decrypt(c.ptr, c.ptr, c.len, t, &ad, a, &nonce, &key));
+                try testing.expectEqual(-1, decrypt(null, c.ptr, c.len, t, &ad, a, &nonce, &key));
+                try testing.expectEqual(-1, decrypt(c.ptr, c.ptr, c.len, t, &ad, a, &nonce, &key));
                 try testing.expect(std.mem.allEqual(u8, c[0..m], 0));
                 try testing.expectEqualSlices(u8, &bad_tag, c[m..]);
             }
