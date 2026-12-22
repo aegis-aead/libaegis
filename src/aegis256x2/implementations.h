@@ -19,6 +19,12 @@ typedef struct aegis256x2_implementation {
     int (*decrypt_detached)(uint8_t *m, const uint8_t *c, size_t clen, const uint8_t *mac,
                             size_t maclen, const uint8_t *ad, size_t adlen, const uint8_t *npub,
                             const uint8_t *k);
+    int (*encrypt_detached_large)(uint8_t *c, uint8_t *mac, size_t maclen, const uint8_t *m,
+                                  size_t mlen, const uint8_t *ad, size_t adlen, const uint8_t *npub,
+                                  const uint8_t *k);
+    int (*decrypt_detached_large)(uint8_t *m, const uint8_t *c, size_t clen, const uint8_t *mac,
+                                  size_t maclen, const uint8_t *ad, size_t adlen,
+                                  const uint8_t *npub, const uint8_t *k);
     void (*stream)(uint8_t *out, size_t len, const uint8_t *npub, const uint8_t *k);
     void (*stream_xor)(uint8_t *out, const uint8_t *in, size_t len, const uint8_t *npub,
                        const uint8_t *k);

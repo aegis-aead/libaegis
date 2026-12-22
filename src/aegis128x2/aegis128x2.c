@@ -62,7 +62,13 @@ aegis128x2_encrypt_detached(uint8_t *c, uint8_t *mac, size_t maclen, const uint8
         errno = EINVAL;
         return -1;
     }
+#if defined(__x86_64__) || defined(_M_AMD64)
+    return (mlen >= 1024 && mlen >= adlen && implementation->encrypt_detached_large != NULL
+                ? implementation->encrypt_detached_large
+                : implementation->encrypt_detached)(c, mac, maclen, m, mlen, ad, adlen, npub, k);
+#else
     return implementation->encrypt_detached(c, mac, maclen, m, mlen, ad, adlen, npub, k);
+#endif
 }
 
 int
@@ -74,7 +80,13 @@ aegis128x2_decrypt_detached(uint8_t *m, const uint8_t *c, size_t clen, const uin
         errno = EINVAL;
         return -1;
     }
+#if defined(__x86_64__) || defined(_M_AMD64)
+    return (clen >= 1024 && clen >= adlen && implementation->decrypt_detached_large != NULL
+                ? implementation->decrypt_detached_large
+                : implementation->decrypt_detached)(m, c, clen, mac, maclen, ad, adlen, npub, k);
+#else
     return implementation->decrypt_detached(m, c, clen, mac, maclen, ad, adlen, npub, k);
+#endif
 }
 
 int

@@ -526,7 +526,7 @@ test "aegis-128x4 - encrypt_detached oneshot" {
     }
 }
 
-test "aegis-128x4 and aegis-256x4 - one-shot encryption and decryption around the lane cutoff" {
+test "X2 and X4 variants - one-shot encryption and decryption around the lane cutoff" {
     try testing.expectEqual(0, aegis.aegis_init());
     var msg: [2048 + 128]u8 = undefined;
     var ad: [1153]u8 = undefined;
@@ -535,8 +535,12 @@ test "aegis-128x4 and aegis-256x4 - one-shot encryption and decryption around th
     random.bytes(&msg);
     random.bytes(&ad);
     inline for (.{
+        .{ "aegis128x2", std.crypto.aead.aegis.Aegis128X2 },
+        .{ "aegis128x2", std.crypto.aead.aegis.Aegis128X2_256 },
         .{ "aegis128x4", std.crypto.aead.aegis.Aegis128X4 },
         .{ "aegis128x4", std.crypto.aead.aegis.Aegis128X4_256 },
+        .{ "aegis256x2", std.crypto.aead.aegis.Aegis256X2 },
+        .{ "aegis256x2", std.crypto.aead.aegis.Aegis256X2_256 },
         .{ "aegis256x4", std.crypto.aead.aegis.Aegis256X4 },
         .{ "aegis256x4", std.crypto.aead.aegis.Aegis256X4_256 },
     }) |variant| {
