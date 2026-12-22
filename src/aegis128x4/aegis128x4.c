@@ -82,7 +82,7 @@ aegis128x4_decrypt_detached(uint8_t *m, const uint8_t *c, size_t clen, const uin
         return -1;
     }
 #if defined(__x86_64__) || defined(_M_AMD64)
-    return (clen >= adlen && clen - adlen >= 4096 && implementation->decrypt_detached_large != NULL
+    return (clen >= 1024 && implementation->decrypt_detached_large != NULL
                 ? implementation->decrypt_detached_large
                 : implementation->decrypt_detached)(m, c, clen, mac, maclen, ad, adlen, npub, k);
 #else

@@ -526,10 +526,10 @@ test "aegis-128x4 - encrypt_detached oneshot" {
     }
 }
 
-test "aegis-128x4 - one-shot encryption and decryption around the AES-NI lane cutoffs" {
+test "aegis-128x4 - one-shot encryption and decryption around the lane cutoff" {
     try testing.expectEqual(0, aegis.aegis_init());
-    var msg: [16512 + 128]u8 = undefined;
-    var ad: [200]u8 = undefined;
+    var msg: [2048 + 128]u8 = undefined;
+    var ad: [1153]u8 = undefined;
     var expected: [msg.len + 32]u8 = undefined;
     var buf: [expected.len + 1]u8 align(64) = undefined;
     random.bytes(&msg);
@@ -539,7 +539,7 @@ test "aegis-128x4 - one-shot encryption and decryption around the AES-NI lane cu
         var key: [A.key_length]u8 = undefined;
         var nonce: [A.nonce_length]u8 = undefined;
         random.bytes(&key);
-        for ([_][2]usize{ .{ 1024, 43 }, .{ 4096, 0 }, .{ 4139, 43 }, .{ 16512, 200 } }) |boundary| {
+        for ([_][2]usize{ .{ 1024, 43 }, .{ 2048, 1153 } }) |boundary| {
             const start, const a = boundary;
             for (start - 1..start + 129) |m| {
                 random.bytes(&nonce);

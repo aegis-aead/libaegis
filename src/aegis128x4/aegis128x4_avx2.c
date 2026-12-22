@@ -86,9 +86,21 @@ aegis128x4_update(aes_block_t *const state, const aes_block_t d1, const aes_bloc
 
 #        include "aegis128x4_common.h"
 
+#        define LANES_BYTES       32
+#        define LANES_T           __m256i
+#        define LANES_LOAD(A)     _mm256_loadu_si256((const __m256i *) (const void *) (A))
+#        define LANES_STORE(A, B) _mm256_storeu_si256((__m256i *) (void *) (A), (B))
+#        define LANES_XOR(A, B)   _mm256_xor_si256((A), (B))
+#        define LANES_AND(A, B)   _mm256_and_si256((A), (B))
+#        define LANES_ENC(A, B)   _mm256_aesenc_epi128((A), (B))
+
+#        include "aegis128x4_lanes.h"
+
 struct aegis128x4_implementation aegis128x4_avx2_implementation = {
     .encrypt_detached        = encrypt_detached,
     .decrypt_detached        = decrypt_detached,
+    .encrypt_detached_large  = encrypt_detached_lanes,
+    .decrypt_detached_large  = decrypt_detached_lanes,
     .encrypt_unauthenticated = encrypt_unauthenticated,
     .decrypt_unauthenticated = decrypt_unauthenticated,
     .stream                  = stream,
