@@ -1,6 +1,6 @@
 .{
     .name = .aegis,
-    .version = "0.10.7",
+    .version = "0.10.8",
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .translate_c = .{
