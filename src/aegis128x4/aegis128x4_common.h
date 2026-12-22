@@ -935,6 +935,9 @@ state_mac_update(aegis128x4_mac_state *st_, const uint8_t *ad, size_t adlen)
     size_t i;
     size_t left;
 
+    if (adlen == 0) {
+        return 0;
+    }
     memcpy(blocks, st->blocks, sizeof blocks);
 
     left = st->adlen % RATE;

@@ -960,6 +960,33 @@ test "aegis128x4 - MAC" {
     try testing.expect(!std.mem.eql(u8, &mac, &mac2));
 }
 
+test "MAC - empty updates are ignored" {
+    try testing.expectEqual(aegis.aegis_init(), 0);
+
+    const msg: [10]u8 = @splat(0x24);
+    const variants = [_][]const u8{ "aegis128l", "aegis128x2", "aegis128x4", "aegis256", "aegis256x2", "aegis256x4" };
+    inline for (variants) |v| {
+        const mac_init = @field(aegis, v ++ "_mac_init");
+        const mac_update = @field(aegis, v ++ "_mac_update");
+        const mac_final = @field(aegis, v ++ "_mac_final");
+        const key: [@field(aegis, v ++ "_KEYBYTES")]u8 = @splat(0x42);
+        var st: @field(aegis, v ++ "_mac_state") = undefined;
+        var mac: [16]u8 = undefined;
+        var mac2: [16]u8 = undefined;
+
+        mac_init(&st, &key, null);
+        try testing.expectEqual(mac_update(&st, &msg, msg.len), 0);
+        try testing.expectEqual(mac_final(&st, &mac, mac.len), 0);
+
+        mac_init(&st, &key, null);
+        try testing.expectEqual(mac_update(&st, null, 0), 0);
+        try testing.expectEqual(mac_update(&st, &msg, msg.len), 0);
+        try testing.expectEqual(mac_update(&st, null, 0), 0);
+        try testing.expectEqual(mac_final(&st, &mac2, mac2.len), 0);
+        try testing.expectEqualSlices(u8, &mac, &mac2);
+    }
+}
+
 test "aegis128l - MAC test vector" {
     const key = [_]u8{ 0x10, 0x01 } ++ @as([16 - 2]u8, @splat(0x00));
     const nonce = [_]u8{ 0x10, 0x00, 0x02 } ++ @as([16 - 3]u8, @splat(0x00));
