@@ -526,6 +526,45 @@ test "aegis-128x4 - encrypt_detached oneshot" {
     }
 }
 
+test "aegis-128x4 - one-shot encryption and decryption around the AES-NI lane cutoffs" {
+    try testing.expectEqual(0, aegis.aegis_init());
+    var msg: [16512 + 128]u8 = undefined;
+    var ad: [200]u8 = undefined;
+    var expected: [msg.len + 32]u8 = undefined;
+    var buf: [expected.len + 1]u8 align(64) = undefined;
+    random.bytes(&msg);
+    random.bytes(&ad);
+    inline for (.{ std.crypto.aead.aegis.Aegis128X4, std.crypto.aead.aegis.Aegis128X4_256 }) |A| {
+        const t = A.tag_length;
+        var key: [A.key_length]u8 = undefined;
+        var nonce: [A.nonce_length]u8 = undefined;
+        random.bytes(&key);
+        for ([_][2]usize{ .{ 1024, 43 }, .{ 4096, 0 }, .{ 4139, 43 }, .{ 16512, 200 } }) |boundary| {
+            const start, const a = boundary;
+            for (start - 1..start + 129) |m| {
+                random.bytes(&nonce);
+                A.encrypt(expected[0..m], expected[m..][0..t], msg[0..m], ad[0..a], nonce, key);
+                const c = buf[1..][0 .. m + t];
+                @memcpy(c[0..m], msg[0..m]);
+                try testing.expectEqual(0, aegis.aegis128x4_encrypt(c.ptr, t, c.ptr, m, &ad, a, &nonce, &key));
+                try testing.expectEqualSlices(u8, expected[0 .. m + t], c);
+
+                try testing.expectEqual(0, aegis.aegis128x4_decrypt(null, c.ptr, c.len, t, &ad, a, &nonce, &key));
+                try testing.expectEqual(0, aegis.aegis128x4_decrypt(c.ptr, c.ptr, c.len, t, &ad, a, &nonce, &key));
+                try testing.expectEqualSlices(u8, msg[0..m], c[0..m]);
+
+                @memcpy(c, expected[0..c.len]);
+                c[c.len - 1] ^= 1;
+                const bad_tag = c[m..][0..t].*;
+                try testing.expectEqual(-1, aegis.aegis128x4_decrypt(null, c.ptr, c.len, t, &ad, a, &nonce, &key));
+                try testing.expectEqual(-1, aegis.aegis128x4_decrypt(c.ptr, c.ptr, c.len, t, &ad, a, &nonce, &key));
+                try testing.expect(std.mem.allEqual(u8, c[0..m], 0));
+                try testing.expectEqualSlices(u8, &bad_tag, c[m..]);
+            }
+        }
+    }
+}
+
 test "aegis-128x4 - test vector" {
     const key = [_]u8{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
     const nonce = [_]u8{ 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 };
